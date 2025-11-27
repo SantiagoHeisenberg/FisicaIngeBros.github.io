@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simulador de Tiro Parabólico</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1: linear-gradient(135deg,#1a1a2e,#16213e);
+      --card: rgba(255,255,255,0.95);
+      --accent:#0b66d1;
+      --muted:#6b7280;
+      --radius:14px;
+      --shadow: 0 8px 30px rgba(15,23,42,0.15);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background:var(--bg1); color:#f8fafc; padding:20px; -webkit-font-smoothing:antialiased;
+      min-height:100vh;
+    }
+
+    h1{font-weight:700; text-align:center; margin:0 0 8px; color:#fff; font-size:28px}
+    .subtitle{text-align:center; color:#94a3b8; margin-bottom:20px; font-size:14px}
+
+    .app{
+      max-width:1400px; margin:0 auto; display:grid; grid-template-columns:360px 1fr; gap:20px; align-items:start;
+    }
+
+    .panel{background:var(--card); padding:18px; border-radius:var(--radius); box-shadow:var(--shadow)}
+    .panel h2{margin:0 0 12px; font-size:18px; color:#1e293b}
+    label{display:block; font-weight:600; margin-bottom:6px; font-size:13px; color:#334155}
+    .row{display:flex; gap:10px}
+    input[type=number], input[type=range], select{
+      width:100%; padding:10px; border-radius:10px; border:1px solid #e6e9ef; 
+      font-size:14px; transition:all 0.2s;
+    }
+    input[type=number]:focus, select:focus{
+      outline:2px solid var(--accent); outline-offset:2px; border-color:var(--accent);
+    }
+    .controls{display:grid; gap:12px}
+
+    .button-row{display:flex; gap:8px; margin-top:6px}
+    button{
+      flex:1; padding:10px; border-radius:10px; border:0; cursor:pointer; 
+      font-weight:600; transition:all 0.2s; font-size:13px;
+    }
+    button:hover{transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,0.2)}
+    button:active{transform:translateY(0)}
+    .btn-primary{background:#0b66d1; color:white}
+    .btn-accent{background:#6b21a8;color:white}
+    .btn-danger{background:#ef4444;color:white}
+    .btn-secondary{background:#64748b;color:white}
+    .btn-success{background:#10b981;color:white}
+
+    .mode-selector{
+      display:flex; gap:8px; margin-bottom:12px; padding:8px; 
+      background:#f1f5f9; border-radius:10px;
+    }
+    .mode-btn{
+      flex:1; padding:8px; border:2px solid transparent; border-radius:8px; 
+      background:white; cursor:pointer; font-weight:600; font-size:12px; transition:all 0.2s;
+    }
+    .mode-btn.active{background:#0b66d1; color:white; border-color:#0b66d1}
+    .mode-btn:hover{transform:scale(1.05)}
+
+    .planet-selector{
+      display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px;
+    }
+    .planet-btn{
+      padding:10px 8px; border:2px solid #e2e8f0; border-radius:8px; 
+      background:white; cursor:pointer; text-align:center; transition:all 0.2s;
+      font-size:20px;
+    }
+    .planet-btn.active{border-color:#0b66d1; background:#dbeafe; transform:scale(1.05)}
+    .planet-btn:hover{transform:scale(1.08)}
+    .planet-name{display:block; font-size:11px; font-weight:600; margin-top:4px; color:#475569}
+    .planet-g{display:block; font-size:10px; color:#64748b}
+
+    .canvas-card{display:flex; flex-direction:column; gap:12px}
+    .canvas-wrap{
+      background:var(--card); padding:14px; border-radius:var(--radius); 
+      box-shadow:var(--shadow); min-height:520px; display:flex; flex-direction:column;
+    }
+    
+    .results{
+      background:linear-gradient(180deg,#ffffff,#f8fbff); padding:12px; 
+      border-radius:10px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+    }
+    .results > div{flex:1; min-width:120px}
+    .metric{font-size:13px; color:var(--muted); margin-bottom:4px}
+    .value{font-weight:700; font-size:18px; color:#0f172a}
+
+    .canvas-container{
+      position:relative; flex:1; border-radius:12px; overflow:hidden;
+      min-height:460px; box-shadow:inset 0 2px 10px rgba(0,0,0,0.1);
+    }
+    canvas{width:100%; height:460px; display:block}
+
+    .coord-system{
+      position:absolute; top:12px; left:12px; background:rgba(255,255,255,0.95);
+      padding:10px 14px; border-radius:8px; font-size:12px; color:#1e293b;
+      box-shadow:0 4px 12px rgba(0,0,0,0.15); border-left:4px solid #0b66d1;
+    }
+    .coord-system strong{display:block; margin-bottom:4px; color:#0b66d1}
+
+    .grid-info{
+      position:absolute; bottom:12px; right:12px; background:rgba(255,255,255,0.95);
+      padding:8px 12px; border-radius:8px; font-size:11px; color:#475569;
+      box-shadow:0 4px 12px rgba(0,0,0,0.15); font-weight:600;
+    }
+
+    .game-status{
+      position:absolute; top:12px; right:12px; background:rgba(255,255,255,0.95);
+      padding:10px 14px; border-radius:8px; font-size:13px; font-weight:600;
+      box-shadow:0 4px 12px rgba(0,0,0,0.15); display:none;
+    }
+    .game-status.show{display:block}
+    .game-status.win{background:#10b981; color:white}
+    .game-status.lose{background:#ef4444; color:white}
+
+    .report{
+      background:var(--card); padding:16px; border-radius:12px; 
+      box-shadow:var(--shadow); margin-top:10px;
+    }
+    .report h3{margin:0 0 12px; color:#1e293b}
+    .formula-section{
+      background:#000000; border-left:4px solid var(--accent); 
+      padding:12px; border-radius:6px; margin-bottom:12px;
+    }
+    .formula-title{font-weight:700; color:#0b66d1; margin-bottom:8px; font-size:14px}
+
+    .error-msg{
+      background:#fee; border:1px solid #fcc; color:#c33; 
+      padding:8px; border-radius:6px; font-size:13px; margin-top:8px; display:none;
+    }
+    .error-msg.show{display:block}
+
+    .game-info{
+      background:linear-gradient(135deg,#91760c,#fde68a); padding:10px; 
+      border-radius:8px; margin-top:10px; border:2px solid #f59e0b; display:none;
+    }
+    .game-info.show{display:block}
+    .game-info strong{color:#92400e; display:block; margin-bottom:4px}
+
+    @media (max-width:980px){
+      .app{grid-template-columns:1fr;}
+      canvas{height:380px}
+      .planet-selector{grid-template-columns:repeat(2,1fr)}
+    }
+  </style>
+
+  <script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true,
+    tags: 'ams'
+  },
+  startup: {
+    pageReady: () => {
+      return window.MathJax.startup.defaultPageReady();
+    }
+  }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <h1>🚀 Simulador de Tiro Parabólico - Edición Espacial</h1>
+  <div class="subtitle">Simula tiros parabólicos en diferentes planetas o juega el modo desafío</div>
+
+  <div class="app">
+    <div class="panel">
+      <h2>⚙️ Controles</h2>
+      
+      <div class="mode-selector">
+        <button class="mode-btn active" data-mode="simulacion">📊 Simulación</button>
+        <button class="mode-btn" data-mode="juego">🎯 Juego</button>
+      </div>
+
+      <div class="controls">
+        <div>
+          <label>🌍 Selecciona el planeta</label>
+          <div class="planet-selector">
+            <button class="planet-btn active" data-planet="tierra">
+              🌍
+              <span class="planet-name">Tierra</span>
+              <span class="planet-g">g=9.8 m/s²</span>
+            </button>
+            <button class="planet-btn" data-planet="luna">
+              🌙
+              <span class="planet-name">Luna</span>
+              <span class="planet-g">g=1.62 m/s²</span>
+            </button>
+            <button class="planet-btn" data-planet="marte">
+              🔴
+              <span class="planet-name">Marte</span>
+              <span class="planet-g">g=3.71 m/s²</span>
+            </button>
+            <button class="planet-btn" data-planet="jupiter">
+              🪐
+              <span class="planet-name">Júpiter</span>
+              <span class="planet-g">g=24.8 m/s²</span>
+            </button>
+            <button class="planet-btn" data-planet="venus">
+              💛
+              <span class="planet-name">Venus</span>
+              <span class="planet-g">g=8.87 m/s²</span>
+            </button>
+            <button class="planet-btn" data-planet="mercurio">
+              ⚪
+              <span class="planet-name">Mercurio</span>
+              <span class="planet-g">g=3.7 m/s²</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="vel">Velocidad inicial (m/s)</label>
+          <input id="vel" type="number" min="0" max="300" step="0.1" value="25">
+        </div>
+
+        <div>
+          <label for="angulo">Ángulo (°)</label>
+          <div class="row">
+            <input id="angulo" type="number" min="0" max="90" step="0.1" value="45">
+            <input id="slider" type="range" min="0" max="90" value="45">
+          </div>
+        </div>
+
+        <div>
+          <label for="altura">Altura inicial (m)</label>
+          <input id="altura" type="number" min="0" max="100" step="0.1" value="0">
+        </div>
+
+        <div>
+          <label for="masa">Masa (kg)</label>
+          <input id="masa" type="number" min="0.01" max="1000" step="0.1" value="1">
+        </div>
+
+        <div class="game-info" id="gameInfo">
+          <strong>🎯 Objetivo del juego:</strong>
+          Ajusta la velocidad y ángulo para que la pelota caiga en el hoyo.
+          <div style="margin-top:8px; font-size:12px; color:#92400e">
+            🕳️ Distancia del hoyo: <span id="holeDistance">0</span>m
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary" id="simBtn">▶ Simular</button>
+          <button class="btn-accent" id="animBtn">🎬 Animar</button>
+        </div>
+
+        <div class="button-row">
+          <button class="btn-secondary" id="coordsBtn">📍 Coordenadas</button>
+          <button id="clearBtn" class="btn-danger">🗑️ Limpiar</button>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button class="btn-secondary" id="exportReport">🖨️ Informe</button>
+          <button class="btn-secondary" id="downloadPng">💾 Imagen</button>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+    </div>
+
+    <div class="canvas-card">
+      <div class="canvas-wrap">
+        <div class="results">
+          <div>
+            <div class="metric">⏱️ Tiempo de vuelo</div>
+            <div class="value" id="tVuelo">0.00 s</div>
+          </div>
+          <div>
+            <div class="metric">📏 Alcance</div>
+            <div class="value" id="alcance">0.00 m</div>
+          </div>
+          <div>
+            <div class="metric">⬆️ Altura máxima</div>
+            <div class="value" id="hMax">0.00 m</div>
+          </div>
+        </div>
+
+        <div class="canvas-container" id="canvasContainer">
+          <canvas id="canvas"></canvas>
+          <div class="coord-system">
+            <strong>📐 Sistema de coordenadas</strong>
+            Origen (0,0): Esquina inferior izquierda<br>
+            Eje X: Horizontal →<br>
+            Eje Y: Vertical ↑
+          </div>
+          <div class="grid-info" id="gridInfo">Escala: 1m = 0px</div>
+          <div class="game-status" id="gameStatus"></div>
+        </div>
+
+        <div class="report" id="report">
+          <h3>📊 Informe de cálculos</h3>
+          <div id="formulasHtml" class="formula-section">
+            Configura los parámetros y presiona <strong>Simular</strong> para generar el informe.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ======= Configuración de planetas =======
+const planetas = {
+  tierra: { g: 9.8, bg: 'linear-gradient(180deg, #87CEEB 0%, #87CEEB 50%, #90EE90 50%, #90EE90 100%)', nombre: 'Tierra' },
+  luna: { g: 1.62, bg: 'linear-gradient(180deg, #1a1a1a 0%, #1a1a1a 50%, #4a4a4a 50%, #4a4a4a 100%)', nombre: 'Luna' },
+  marte: { g: 3.71, bg: 'linear-gradient(180deg, #2d1810 0%, #2d1810 50%, #c1440e 50%, #c1440e 100%)', nombre: 'Marte' },
+  jupiter: { g: 24.8, bg: 'linear-gradient(180deg, #3d2817 0%, #3d2817 50%, #d4a373 50%, #d4a373 100%)', nombre: 'Júpiter' },
+  venus: { g: 8.87, bg: 'linear-gradient(180deg, #4a3520 0%, #4a3520 50%, #ffd89b 50%, #ffd89b 100%)', nombre: 'Venus' },
+  mercurio: { g: 3.7, bg: 'linear-gradient(180deg, #1a1a1a 0%, #1a1a1a 50%, #8b8680 50%, #8b8680 100%)', nombre: 'Mercurio' }
+};
+
+// ======= Variables globales =======
+let g = 9.8;
+let planetaActual = 'tierra';
+let modoJuego = false;
+let holePosition = 0;
+let holeRadius = 3;
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const canvasContainer = document.getElementById('canvasContainer');
+
+// Elementos DOM
+const velI = document.getElementById('vel');
+const angI = document.getElementById('angulo');
+const slider = document.getElementById('slider');
+const alturaI = document.getElementById('altura');
+const masaI = document.getElementById('masa');
+const simBtn = document.getElementById('simBtn');
+const animBtn = document.getElementById('animBtn');
+const coordsBtn = document.getElementById('coordsBtn');
+const clearBtn = document.getElementById('clearBtn');
+const exportReport = document.getElementById('exportReport');
+const downloadPng = document.getElementById('downloadPng');
+const errorMsg = document.getElementById('errorMsg');
+const gameInfo = document.getElementById('gameInfo');
+const gameStatus = document.getElementById('gameStatus');
+const holeDistance = document.getElementById('holeDistance');
+
+const tVueloEl = document.getElementById('tVuelo');
+const alcanceEl = document.getElementById('alcance');
+const hMaxEl = document.getElementById('hMax');
+const formulasHtml = document.getElementById('formulasHtml');
+const gridInfo = document.getElementById('gridInfo');
+
+// Estado
+let puntos = [];
+let mostrarCoords = false;
+let animHandle = null;
+let escala = 20;
+let offsetX = 50;
+let offsetY = 50;
+
+// ======= Cambio de planeta =======
+document.querySelectorAll('.planet-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.planet-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    planetaActual = btn.dataset.planet;
+    g = planetas[planetaActual].g;
+    canvasContainer.style.background = planetas[planetaActual].bg;
+    
+    if(puntos.length > 0) simular();
+  });
+});
+
+// ======= Cambio de modo =======
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    modoJuego = btn.dataset.mode === 'juego';
+    
+    if(modoJuego) {
+      gameInfo.classList.add('show');
+      generarNuevoHoyo();
+    } else {
+      gameInfo.classList.remove('show');
+      gameStatus.classList.remove('show');
+    }
+    
+    if(puntos.length > 0) drawTrajectory();
+    else drawGrid();
+  });
+});
+
+function generarNuevoHoyo() {
+  holePosition = 20 + Math.random() * 60; // Entre 20 y 80 metros
+  holeDistance.textContent = holePosition.toFixed(1);
+  gameStatus.classList.remove('show', 'win', 'lose');
+}
+
+// ======= Utilidades =======
+function mostrarError(msg){
+  errorMsg.textContent = msg;
+  errorMsg.classList.add('show');
+  setTimeout(() => errorMsg.classList.remove('show'), 4000);
+}
+
+function validarEntradas(){
+  const v0 = parseFloat(velI.value);
+  const ang = parseFloat(angI.value);
+  const h0 = parseFloat(alturaI.value);
+  const m = parseFloat(masaI.value);
+
+  if(isNaN(v0) || v0 < 0){
+    mostrarError('⚠️ La velocidad debe ser mayor o igual a 0');
+    return false;
+  }
+  if(isNaN(ang) || ang < 0 || ang > 90){
+    mostrarError('⚠️ El ángulo debe estar entre 0° y 90°');
+    return false;
+  }
+  if(isNaN(h0) || h0 < 0){
+    mostrarError('⚠️ La altura debe ser mayor o igual a 0');
+    return false;
+  }
+  if(isNaN(m) || m <= 0){
+    mostrarError('⚠️ La masa debe ser mayor a 0');
+    return false;
+  }
+  return true;
+}
+
+// ======= Canvas =======
+function resizeCanvas(){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  ctx.scale(dpr, dpr);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+}
+
+function drawGrid(){
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = canvas.height / (window.devicePixelRatio || 1);
+  
+  ctx.clearRect(0, 0, w, h);
+  
+  // Grid sutil
+  const step = 50;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1;
+  
+  for(let x = offsetX; x < w; x += step) { 
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h - offsetY);
+    ctx.stroke();
+  }
+  
+  for(let y = 0; y < h - offsetY; y += step) { 
+    ctx.beginPath();
+    ctx.moveTo(offsetX, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  
+  // Ejes principales más visibles
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 3;
+  
+  ctx.beginPath();
+  ctx.moveTo(offsetX, 0);
+  ctx.lineTo(offsetX, h - offsetY);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(offsetX, h - offsetY);
+  ctx.lineTo(w, h - offsetY);
+  ctx.stroke();
+  
+  // Etiquetas de ejes
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.font = 'bold 12px Inter';
+  ctx.fillText('X (m)', w - 50, h - offsetY + 25);
+  ctx.fillText('Y (m)', 10, 20);
+  
+  // Marcas en los ejes cada 10m
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.font = '10px Inter';
+  for(let i = 0; i <= 100; i += 10) {
+    const x = toPxX(i);
+    if(x < w - 30) {
+      ctx.fillText(i + 'm', x - 10, h - offsetY + 18);
+      ctx.beginPath();
+      ctx.moveTo(x, h - offsetY);
+      ctx.lineTo(x, h - offsetY + 5);
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+  
+  ctx.restore();
+  
+  // Dibujar hoyo en modo juego
+  if(modoJuego) {
+    drawHole();
+  }
+}
+
+function drawHole() {
+  const holeX = toPxX(holePosition);
+  const holeY = toPxY(0);
+  
+  // Sombra del hoyo
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  ctx.arc(holeX, holeY, holeRadius * escala * 1.2, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Hoyo
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.arc(holeX, holeY, holeRadius * escala, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Borde del hoyo
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  
+  // Bandera
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(holeX, holeY);
+  ctx.lineTo(holeX, holeY - 30);
+  ctx.stroke();
+  
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(holeX, holeY - 30);
+  ctx.lineTo(holeX + 15, holeY - 22);
+  ctx.lineTo(holeX, holeY - 14);
+  ctx.fill();
+  
+  ctx.restore();
+}
+
+function ajustarEscala(alcance, hMax){
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = canvas.height / (window.devicePixelRatio || 1);
+  
+  const areaW = w - offsetX - 30;
+  const areaH = h - offsetY - 30;
+  
+  const escalaX = areaW / Math.max(alcance, holePosition + 10, 10);
+  const escalaY = areaH / Math.max(hMax + 5, 10);
+  
+  escala = Math.min(escalaX, escalaY) * 0.8;
+  escala = Math.max(3, Math.min(escala, 100));
+  
+  gridInfo.textContent = `Escala: 1m ≈ ${escala.toFixed(1)}px | Planeta: ${planetas[planetaActual].nombre}`;
+}
+
+function toPxX(x){ return offsetX + x * escala; }
+function toPxY(y){ 
+  const h = canvas.height / (window.devicePixelRatio || 1);
+  return h - offsetY - y * escala; 
+}
+
+function verificarAcierto(alcanceFinal) {
+  const distancia = Math.abs(alcanceFinal - holePosition);
+  
+  if(distancia <= holeRadius) {
+    gameStatus.textContent = '🎉 ¡INCREÍBLE! ¡Hiciste el hoyo!';
+    gameStatus.className = 'game-status show win';
+    return true;
+  } else if(distancia <= holeRadius * 2) {
+    gameStatus.textContent = '👍 ¡Muy cerca! Distancia: ' + distancia.toFixed(2) + 'm';
+    gameStatus.className = 'game-status show';
+    return false;
+  } else {
+    gameStatus.textContent = '❌ Fallaste. Distancia: ' + distancia.toFixed(2) + 'm';
+    gameStatus.className = 'game-status show lose';
+    return false;
+  }
+}
+
+function drawTrajectory(progressIndex = -1){
+  if(!puntos || puntos.length === 0) return;
+  
+  drawGrid();
+  
+  const drawUpTo = progressIndex >= 0 ? Math.min(progressIndex, puntos.length) : puntos.length;
+  
+  // Trayectoria
+  ctx.save();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(59, 130, 246, 0.5)';
+  ctx.shadowBlur = 10;
+  
+  ctx.beginPath();
+  for(let i = 0; i < drawUpTo; i++){
+    const px = toPxX(puntos[i].x);
+    const py = toPxY(puntos[i].y);
+    if(i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+  
+  // Punto inicial
+  if(drawUpTo > 0){
+    const p0 = puntos[0];
+    ctx.beginPath();
+    ctx.fillStyle = '#10b981';
+    ctx.arc(toPxX(p0.x), toPxY(p0.y), 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  
+  // Punto final o progresivo
+  if(drawUpTo > 0){
+    const last = puntos[drawUpTo - 1];
+    ctx.beginPath();
+    ctx.fillStyle = progressIndex >= 0 ? '#f59e0b' : '#ef4444';
+    ctx.arc(toPxX(last.x), toPxY(last.y), 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  
+  // Coordenadas
+  if(mostrarCoords && drawUpTo === puntos.length){
+    const max = puntos.reduce((a, b) => a.y > b.y ? a : b, puntos[0]);
+    
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px Inter';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 4;
+    
+    const p0 = puntos[0];
+    const last = puntos[puntos.length - 1];
+    
+    let txt = `Inicio: (${p0.x.toFixed(1)}, ${p0.y.toFixed(1)})m`;
+    ctx.strokeText(txt, toPxX(p0.x) + 12, toPxY(p0.y) - 12);
+    ctx.fillText(txt, toPxX(p0.x) + 12, toPxY(p0.y) - 12);
+    
+    txt = `Máx: (${max.x.toFixed(1)}, ${max.y.toFixed(1)})m`;
+    ctx.strokeText(txt, toPxX(max.x) + 12, toPxY(max.y) - 12);
+    ctx.fillText(txt, toPxX(max.x) + 12, toPxY(max.y) - 12);
+    
+    txt = `Fin: (${last.x.toFixed(1)}, ${last.y.toFixed(1)})m`;
+    ctx.strokeText(txt, toPxX(last.x) + 12, toPxY(last.y) + 20);
+    ctx.fillText(txt, toPxX(last.x) + 12, toPxY(last.y) + 20);
+  }
+}
+
+// ======= Física =======
+function calcularTrayectoria(v0, angRad, h0, m){
+  if(v0 <= 0) {
+    return {puntos: [], tiempoVuelo: 0, alcance: 0, hMax: h0, Et_inicial: 0, vx: 0, vy0: 0};
+  }
+  
+  const vx = v0 * Math.cos(angRad);
+  const vy0 = v0 * Math.sin(angRad);
+  
+  const discriminante = vy0 * vy0 + 2 * g * h0;
+  if(discriminante < 0) return {puntos: [], tiempoVuelo: 0, alcance: 0, hMax: h0, Et_inicial: 0, vx, vy0};
+  
+  const tiempoVuelo = (vy0 + Math.sqrt(discriminante)) / g;
+  const alcance = vx * tiempoVuelo;
+  const hMax = h0 + (vy0 * vy0) / (2 * g);
+
+  const arr = [];
+  const numPuntos = 400;
+  const dt = tiempoVuelo / numPuntos;
+  
+  for(let i = 0; i <= numPuntos; i++){
+    const t = i * dt;
+    const x = vx * t;
+    const y = h0 + vy0 * t - 0.5 * g * t * t;
+    
+    if(y < -0.1) break;
+    
+    const vy_t = vy0 - g * t;
+    const v_t = Math.sqrt(vx * vx + vy_t * vy_t);
+    const Ec = 0.5 * m * v_t * v_t;
+    const Ep = m * g * Math.max(y, 0);
+    
+    arr.push({x, y, Ec, Ep, t, v: v_t});
+  }
+
+  const Et_inicial = 0.5 * m * v0 * v0 + m * g * h0;
+  return {puntos: arr, tiempoVuelo, alcance, hMax, Et_inicial, vx, vy0};
+}
+
+function mostrarResultados(r){
+  tVueloEl.textContent = r.tiempoVuelo.toFixed(3) + ' s';
+  alcanceEl.textContent = r.alcance.toFixed(2) + ' m';
+  hMaxEl.textContent = r.hMax.toFixed(2) + ' m';
+}
+
+function generarInformeHtml(v0, h0, angDeg, m, r){
+  if(v0 <= 0) {
+    formulasHtml.innerHTML = '<div>⚠️ Ingresa una velocidad inicial mayor a 0 para realizar la simulación.</div>';
+    return;
+  }
+  
+  const angRad = angDeg * Math.PI / 180;
+  const planetaNombre = planetas[planetaActual].nombre;
+  
+  const html = `
+    <div class="formula-title">🌍 Planeta: ${planetaNombre} (g = ${g} m/s²)</div>
+    
+    <div class="formula-title">📋 Valores ingresados:</div>
+    <ul style="line-height:1.8; margin:8px 0">
+      <li>Velocidad inicial: <strong>${v0} m/s</strong></li>
+      <li>Ángulo: <strong>${angDeg}°</strong> (${angRad.toFixed(4)} rad)</li>
+      <li>Altura inicial: <strong>${h0} m</strong></li>
+      <li>Masa del proyectil: <strong>${m} kg</strong></li>
+    </ul>
+    
+    <div class="formula-title">📐 Fórmulas y cálculos:</div>
+    
+    <p><strong>1. Componentes de velocidad inicial:</strong></p>
+    $v_x = v_0 \\cos(\\alpha) = ${v0} \\times \\cos(${angDeg}°) = ${r.vx.toFixed(3)} \\text{ m/s}$
+    $v_y = v_0 \\sin(\\alpha) = ${v0} \\times \\sin(${angDeg}°) = ${r.vy0.toFixed(3)} \\text{ m/s}$
+    
+    <p><strong>2. Tiempo de vuelo:</strong></p>
+    $t_{vuelo} = \\frac{v_y + \\sqrt{v_y^2 + 2gh_0}}{g}$
+    $t_{vuelo} = \\frac{${r.vy0.toFixed(3)} + \\sqrt{(${r.vy0.toFixed(3)})^2 + 2(${g})(${h0})}}{${g}} = ${r.tiempoVuelo.toFixed(3)} \\text{ s}$
+    
+    <p><strong>3. Alcance horizontal:</strong></p>
+    $R = v_x \\cdot t_{vuelo} = ${r.vx.toFixed(3)} \\times ${r.tiempoVuelo.toFixed(3)} = ${r.alcance.toFixed(3)} \\text{ m}$
+    
+    <p><strong>4. Altura máxima:</strong></p>
+    $h_{max} = h_0 + \\frac{v_y^2}{2g} = ${h0} + \\frac{(${r.vy0.toFixed(3)})^2}{2(${g})} = ${r.hMax.toFixed(3)} \\text{ m}$
+    
+    <p><strong>5. Energía total inicial:</strong></p>
+    $E_t = \\frac{1}{2}mv_0^2 + mgh_0 = \\frac{1}{2}(${m})(${v0})^2 + (${m})(${g})(${h0}) = ${r.Et_inicial.toFixed(2)} \\text{ J}$
+    
+    <div style="margin-top:12px; padding:10px; background:#000000; border-radius:6px">
+      <strong>📊 Resumen de resultados:</strong><br>
+      • Tiempo en el aire: <strong>${r.tiempoVuelo.toFixed(3)} s</strong><br>
+      • Distancia recorrida: <strong>${r.alcance.toFixed(2)} m</strong><br>
+      • Altura máxima alcanzada: <strong>${r.hMax.toFixed(2)} m</strong><br>
+      • Energía mecánica total: <strong>${r.Et_inicial.toFixed(2)} J</strong>
+    </div>
+  `;
+
+  formulasHtml.innerHTML = html;
+  
+  if(window.MathJax && window.MathJax.typesetPromise){
+    window.MathJax.typesetPromise([formulasHtml]).catch(err => console.log('MathJax error:', err));
+  }
+}
+
+// ======= Eventos =======
+function simular(){
+  if(!validarEntradas()) return;
+  
+  if(animHandle) {
+    clearInterval(animHandle);
+    animHandle = null;
+  }
+  
+  const v0 = parseFloat(velI.value) || 0;
+  const angDeg = parseFloat(angI.value) || 0;
+  const h0 = parseFloat(alturaI.value) || 0;
+  const m = parseFloat(masaI.value) || 1;
+  const angRad = angDeg * Math.PI / 180;
+
+  const r = calcularTrayectoria(v0, angRad, h0, m);
+  puntos = r.puntos;
+  
+  if(v0 > 0 && puntos.length > 0) {
+    ajustarEscala(r.alcance, r.hMax);
+    mostrarResultados(r);
+    generarInformeHtml(v0, h0, angDeg, m, r);
+    drawTrajectory();
+    
+    if(modoJuego) {
+      verificarAcierto(r.alcance);
+    }
+  } else {
+    resetSimulacion();
+  }
+}
+
+function resetSimulacion(){
+  puntos = [];
+  drawGrid();
+  tVueloEl.textContent = '0.00 s';
+  alcanceEl.textContent = '0.00 m';
+  hMaxEl.textContent = '0.00 m';
+  gridInfo.textContent = `Escala: 1m = 0px | Planeta: ${planetas[planetaActual].nombre}`;
+  formulasHtml.innerHTML = '<div>Configura los parámetros y presiona <strong>Simular</strong>.</div>';
+  gameStatus.classList.remove('show', 'win', 'lose');
+}
+
+let animIndex = 0;
+function animar(){
+  if(!puntos || puntos.length === 0) {
+    simular();
+    if(puntos.length === 0) return;
+  }
+  
+  if(animHandle) {
+    clearInterval(animHandle);
+    animHandle = null;
+  }
+  
+  animIndex = 0;
+  animHandle = setInterval(() => {
+    if(animIndex >= puntos.length) {
+      clearInterval(animHandle);
+      animHandle = null;
+      drawTrajectory();
+      
+      if(modoJuego) {
+        const alcanceFinal = puntos[puntos.length - 1].x;
+        verificarAcierto(alcanceFinal);
+      }
+      return;
+    }
+    
+    drawTrajectory(animIndex);
+    animIndex += 4;
+  }, 25);
+}
+
+// Sincronizar slider
+slider.addEventListener('input', () => {
+  angI.value = slider.value;
+});
+
+angI.addEventListener('input', () => {
+  const val = parseFloat(angI.value);
+  if(!isNaN(val) && val >= 0 && val <= 90) {
+    slider.value = val;
+  }
+});
+
+// Auto-simular al cambiar valores
+[velI, angI, alturaI, masaI].forEach(el => {
+  el.addEventListener('change', () => {
+    if(!modoJuego) simular();
+  });
+});
+
+// Botones
+simBtn.addEventListener('click', simular);
+animBtn.addEventListener('click', animar);
+
+coordsBtn.addEventListener('click', () => {
+  mostrarCoords = !mostrarCoords;
+  coordsBtn.textContent = mostrarCoords ? '📍 Ocultar coords' : '📍 Coordenadas';
+  if(puntos.length > 0) drawTrajectory();
+});
+
+clearBtn.addEventListener('click', () => {
+  if(animHandle) {
+    clearInterval(animHandle);
+    animHandle = null;
+  }
+  velI.value = '25';
+  angI.value = '45';
+  slider.value = '45';
+  alturaI.value = '0';
+  masaI.value = '1';
+  resetSimulacion();
+  
+  if(modoJuego) {
+    generarNuevoHoyo();
+  }
+});
+
+exportReport.addEventListener('click', () => {
+  window.print();
+});
+
+downloadPng.addEventListener('click', () => {
+  if(puntos.length === 0) {
+    mostrarError('⚠️ No hay simulación para descargar');
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = canvas.toDataURL('image/png');
+  link.download = `tiro_parabolico_${planetaActual}_${Date.now()}.png`;
+  link.click();
+});
+
+// Inicializar
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  if(puntos.length > 0) {
+    const v0 = parseFloat(velI.value);
+    const angDeg = parseFloat(angI.value);
+    const h0 = parseFloat(alturaI.value);
+    const m = parseFloat(masaI.value);
+    const angRad = angDeg * Math.PI / 180;
+    const r = calcularTrayectoria(v0, angRad, h0, m);
+    ajustarEscala(r.alcance, r.hMax);
+    drawTrajectory();
+  } else {
+    drawGrid();
+  }
+});
+
+// Aplicar fondo del planeta inicial
+canvasContainer.style.background = planetas[planetaActual].bg;
+
+resizeCanvas();
+drawGrid();
+simular();
+</script>
+</body>
+</html>
